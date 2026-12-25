@@ -1,0 +1,21 @@
+<!doctype html><html lang="{{lang}}"><meta charset="utf-8"><title>{{name}}</title>
+<style>@font-face{font-family:Golos;src:url(fonts/Golos.ttf);font-weight:400 900;font-display:block}html,body{margin:0;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+// Рисует только render(t): без Math.random и Date.now, иначе кадры не повторятся.
+import { seg, eo } from '/core/lib.js';
+const W = innerWidth, H = innerHeight, c = document.getElementById('c'), g = c.getContext('2d');
+c.width = W; c.height = H;
+const PAPER = '#f3f0ea', INK = '#17191d', BLUE = '#1f49b6';
+const LINES = [{ id: 'mysl', text: 'Первая мысль', y: 760, size: 112, a: 0 }, { id: 'poyasnenie', text: 'Одна строка пояснения', y: 860, size: 56, a: .4 }];
+window.DUR = {{seconds}};
+window.EV = [{ t: .4, kind: 'text' }];
+window.TEXTS = (t) => LINES.filter((l) => t >= l.a).map((l) => ({ id: l.id, text: l.text, x0: 72, y0: l.y - l.size, x1: W - 72, y1: l.y, a: l.a }));
+window.render = (t) => {
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+  for (const l of LINES) { const p = l.a ? eo(seg(t, l.a, l.a + .5)) : 1; g.globalAlpha = p; g.fillStyle = INK; g.font = `600 ${l.size}px Golos`; g.fillText(l.text, 72, l.y + (1 - p) * 40); }
+  g.globalAlpha = 1; g.fillStyle = BLUE; g.fillRect(72, 930, (W - 144) * seg(t, 0, window.DUR), 10);
+};
+await Promise.all(['500', '600', '700'].map((w) => document.fonts.load(`${w} 72px Golos`, 'Ққ Әә Жж ₸')));
+window.READY = true;
+</script></html>

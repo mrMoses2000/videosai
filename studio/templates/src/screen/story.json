@@ -1,0 +1,13 @@
+{
+  "url": "http://127.0.0.1:3000",
+  "viewport": { "width": 360, "height": 640 },
+  "scale": 3,
+  "initialWait": 600,
+  "tail": 1500,
+  "brand": { "preset": "daylight", "accent": "#1F4E79", "frame": "none" },
+  "vertical": { "layout": "fullscreen", "watermark": false },
+  "steps": [
+    { "action": "wait", "ms": 600 },
+    { "action": "click", "role": "button", "name": "Название кнопки", "strictTarget": true, "pause": 900, "zoom": false }
+  ]
+}

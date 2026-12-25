@@ -1,0 +1,28 @@
+{
+  "о файле": "Всё чужое, чем пользуется студия. Проекты git закреплены в vendor.lock, пакеты npm в package.json, библиотеки Python в requirements.txt, остальное здесь. Читают setup.sh, updates.py и docs/PROEKTY.md.",
+  "projects": [
+    {"id": "cinetic", "name": "Cinetic Studio", "kind": "git", "what": "рисованные ролики", "uses": ["studio/kit.py", "studio/draw.py", ".claude/skills/film-cinetic/SKILL.md"]},
+    {"id": "ghost-editor", "name": "ghost-editor", "kind": "git", "what": "монтаж говорящего человека", "uses": ["studio/reel.sh", "studio/words.py", ".claude/skills/film-reel/SKILL.md"]},
+    {"id": "video-shotcraft", "name": "video-shotcraft", "kind": "git", "what": "приёмы для роликов из страниц сайта", "uses": ["studio/site/kit.tsx", "studio/site/capture.mjs", ".claude/skills/film-site/SKILL.md"]},
+    {"id": "lemo-opuscar", "name": "Lemo-Opuscar", "kind": "git", "what": "99 графических стилей", "uses": ["studio/style.sh", "studio/templates/src/style/index.html", ".claude/skills/film-style/SKILL.md"]},
+    {"id": "tabretake", "name": "tabretake", "kind": "git", "what": "запись действий на экране", "uses": ["studio/screen.sh", ".claude/skills/film-screen/SKILL.md"]},
+    {"id": "blender", "name": "Blender", "kind": "blender", "what": "настоящее стекло, свет и движение", "version": "5.3.1", "url": "https://download.blender.org/release/Blender5.3/blender-5.3.1-macos-arm64.dmg", "sha256": "06033f8b57a87dc29cd93ad0046cb9b8aabfdcc7f03414bf31d652670da7288f", "uses": ["studio/bl.py", "studio/blender.sh"]},
+    {"id": "realesrgan", "name": "Real-ESRGAN", "kind": "release", "what": "чёткость снимков", "repo": "xinntao/Real-ESRGAN", "version": "v0.2.5.0", "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-macos.zip", "sha256": "e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a", "uses": ["studio/chetko.py"]},
+    {"id": "whisper.cpp", "name": "whisper.cpp", "kind": "release", "what": "слова из живой речи", "repo": "ggml-org/whisper.cpp", "version": "v1.8.4", "uses": ["studio/reel.sh", "studio/words.py"]},
+    {"id": "whisper-model", "name": "модель речи Whisper large-v3-turbo", "kind": "hf", "what": "сама модель для whisper.cpp", "repo": "ggerganov/whisper.cpp", "file": "ggml-large-v3-turbo-q5_0.bin", "version": "5359861c739e955e79d9a303bcbc70fb988958b1", "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin", "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2", "uses": ["studio/reel.sh"]},
+    {"id": "remotion", "name": "Remotion", "kind": "npm", "what": "сборка роликов из страниц", "repo": "remotion-dev/remotion", "uses": ["studio/site.sh", "studio/site/kit.tsx", "studio/templates/src/site/index.tsx"]},
+    {"id": "hyperframes", "name": "HyperFrames", "kind": "npm", "what": "сборка роликов с говорящим человеком", "repo": "heygen-com/hyperframes", "uses": ["studio/reel.sh"]},
+    {"id": "gsap", "name": "GSAP", "kind": "npm", "what": "движение надписей в film-reel", "uses": ["studio/reel.sh"]},
+    {"id": "puppeteer-core", "name": "Puppeteer", "kind": "npm", "what": "управляет Chrome: съёмка страниц и 3D", "repo": "puppeteer/puppeteer", "uses": ["studio/site/capture.mjs", "studio/ray/shoot.mjs"]},
+    {"id": "react", "name": "React", "kind": "npm", "what": "нужен Remotion", "uses": ["studio/site/kit.tsx"]},
+    {"id": "skia-python", "name": "Skia для Python", "kind": "pip", "what": "рисует слои, буквы и переходы", "repo": "skia-python/skia-python", "uses": ["studio/kit.py", "studio/draw.py", "studio/patches/cinetic-lettering.patch"]},
+    {"id": "opencv-python-headless", "name": "OpenCV", "kind": "pip", "what": "чтение и запись картинок", "uses": ["studio/draw.py", "studio/chetko.py"]},
+    {"id": "numpy", "name": "NumPy", "kind": "pip", "what": "расчёты кадров и звука", "uses": ["studio/kit.py", "studio/music.py"]},
+    {"id": "scipy", "name": "SciPy", "kind": "pip", "what": "расчёты внутри Cinetic", "uses": ["studio/kit.py"]},
+    {"id": "uharfbuzz", "name": "HarfBuzz для Python", "kind": "pip", "what": "правильная расстановка букв", "uses": ["studio/kit.py"]},
+    {"id": "fonttools", "name": "fontTools", "kind": "pip", "what": "чтение шрифтов, нужна скриптам ghost-editor", "uses": ["studio/requirements.txt"]},
+    {"id": "pillow", "name": "Pillow", "kind": "pip", "what": "картинки внутри чужих скриптов", "uses": ["studio/style.sh"]},
+    {"id": "soundfile", "name": "soundfile", "kind": "pip", "what": "чтение и запись звука", "uses": ["films/primer-zayavka/src/prep.py"]},
+    {"id": "soxr", "name": "soxr", "kind": "pip", "what": "смена частоты звука, нужна звуковым скриптам Lemo-Opuscar", "uses": ["studio/requirements.txt"]}
+  ]
+}

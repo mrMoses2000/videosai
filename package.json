@@ -1,0 +1,19 @@
+{
+  "name": "videosai",
+  "private": true,
+  "description": "Общие зависимости роликов: site (Remotion) и reel (HyperFrames). Лежат в корне, чтобы не ставить их в каждую папку films/",
+  "type": "module",
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "gsap": "3.14.2",
+    "hyperframes": "0.8.159",
+    "puppeteer-core": "26.3.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}

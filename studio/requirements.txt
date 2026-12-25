@@ -1,0 +1,15 @@
+# Библиотеки Python для .venv. Версии закреплены: одинаковые библиотеки дают одинаковые кадры. Ставит studio/setup.sh.
+numpy==2.5.5
+scipy==1.18.1
+skia-python==144.1
+uharfbuzz==0.57.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+fonttools==4.69.1
+soundfile==0.14.0
+soxr==1.2.0
+# ставятся вместе с ними
+cffi==2.1.1
+pybind11==3.1.0
+pycparser==3.12
+typing_extensions==4.16.0

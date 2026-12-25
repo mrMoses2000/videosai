@@ -1,0 +1,7 @@
+{
+  "base": "https://example.com",
+  "lang": "ru",
+  "pages": [
+    { "name": "glavnaya", "path": "/", "hide": [], "replace": {}, "parts": { "knopka": "main a, main button" } }
+  ]
+}

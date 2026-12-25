@@ -1,0 +1,12 @@
+{
+  "title": "{{name}}",
+  "style": "clean",
+  "source": "assets/talk.mp4",
+  "words": "build/words.whisper.json",
+  "fps": 30,
+  "outro": 0,
+  "takes": [{ "a": 0, "b": {{seconds}} }],
+  "brand": { "font": "Golos", "accent": "#FFD23F" },
+  "captions": { "style": "clean", "group": 3, "y": 1200, "highlight": [], "fixes": {} },
+  "beats": []
+}
