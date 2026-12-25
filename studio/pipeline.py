@@ -79,7 +79,7 @@ def chetko(f):
     run(PY, STUDIO / "chetko.py", out, *src, "--w", str(f.meta.get("chetko_w", 756)))
 
 
-def trid(f): run("bash", STUDIO / "blender.sh", f.dir / "src/blender.py", "--all", "--again")
+def trid(f): run("bash", STUDIO / "blender.sh", f.dir / "src/blender.py", "--all", "--again", *map(str, f.meta.get("blender", [])))
 def sloi(f): run(PY, f.dir / "src/prep.py")
 def zvuk(f): run(PY, f.dir / "src/sound.py")
 def listk(f): run(PY, STUDIO / "draw.py", f.name, "sheet", "24"); print(f"   посмотрите глазами: {f.work / 'list.jpg'}")

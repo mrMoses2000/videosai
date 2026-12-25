@@ -1,8 +1,8 @@
-"""Набор для сцен в Blender: материалы, профиль, стекло, свет, съёмка кадров по времени. Запуск: studio/blender.sh <сцена.py> --t 1,2.5 | --all [--w 1080] [--spp 48] [--again]
+"""Набор для сцен в Blender: материалы, профиль, стекло, свет, съёмка кадров по времени. Запуск: studio/blender.sh <сцена.py> --t 1,2.5 | --all [--w 1080] [--spp 48] [--tiles 4] [--again]
 
 Сцена строит предметы один раз и даёт move(t): расставить всё на секунду t. Зерно случайности постоянное, поэтому повторная съёмка даёт тот же кадр.
 """
-import bpy, math, os, sys, time
+import bpy, numpy as np, math, os, sys, time
 from pathlib import Path
 from mathutils import Vector
 
@@ -35,7 +35,7 @@ def start(spp=48, w=1080, h=1920, view="Standard", look="None", exposure=0.0, bo
     c = s.cycles; c.device = "GPU"; c.samples = int(arg("--spp", spp)); c.seed = 7; c.use_adaptive_sampling, c.adaptive_threshold = True, .02
     c.use_denoising, c.denoiser = True, "OPENIMAGEDENOISE"; c.max_bounces = c.transmission_bounces = bounces; c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces = 3, 5, 12
     c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6
-    try: c.denoising_use_gpu = True
+    try: c.denoising_use_gpu = not arg("--cpu-denoise")
     except Exception: pass
     k = int(arg("--w", w)) / w; r.resolution_x, r.resolution_y, r.resolution_percentage = round(w * k), round(h * k), 100
     r.use_persistent_data = True; r.image_settings.file_format = "JPEG"; r.image_settings.quality = 96; r.film_transparent = False
@@ -139,6 +139,16 @@ def look(o, at, aim):
     o.location = at; o.rotation_euler = (Vector(aim) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
 
 
+def tiles(r, f, n, over=.012):
+    """Кадр по частям, сверху вниз с нахлёстом: на 8 ГБ памяти крупный кадр целиком считается в 10 раз дольше. Швы убирает плавный переход."""
+    W, H = r.resolution_x, r.resolution_y; out, w = np.zeros((H, W, 3), np.float32), np.zeros((H, 1, 1), np.float32); r.use_border = r.use_crop_to_border = True; r.image_settings.file_format = "PNG"; tmp = f.with_suffix(".part.png")
+    for i in range(n):
+        a, b = max(0, round((i / n - over) * H)), min(H, round(((i + 1) / n + over) * H)); r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, a / H, b / H; r.filepath = str(tmp); bpy.ops.render.render(write_still=True)
+        im = bpy.data.images.load(str(tmp)); im.colorspace_settings.name = "Non-Color"; q = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(q); q = q.reshape(im.size[1], im.size[0], 4)[:, :, :3]; bpy.data.images.remove(im); h = min(len(q), H - a)
+        y = (np.arange(h) + .5)[:, None, None]; g = np.ones_like(y) if n == 1 else np.minimum(1 if i == 0 else y / (2 * over * H), 1 if i == n - 1 else (h - y) / (2 * over * H)).clip(1e-3, 1); out[a:a + h] += q[:h] * g; w[a:a + h] += g
+    im = bpy.data.images.new("whole", W, H); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(np.dstack([out / w, np.ones((H, W, 1), np.float32)]).astype(np.float32).ravel()); im.file_format = "JPEG"; im.filepath_raw = str(f.with_suffix(".tmp.jpg")); im.save(quality=96); bpy.data.images.remove(im); tmp.unlink(); os.replace(f.with_suffix(".tmp.jpg"), f)
+
+
 def shoot(out, move, ranges):
     """ranges: [(с, по)] в секундах, концы включены. Имя файла это номер кадра. Готовое не переснимается."""
     out = Path(out); out.mkdir(parents=True, exist_ok=True); s = bpy.context.scene
@@ -148,5 +158,7 @@ def shoot(out, move, ranges):
         if arg("--part"): i, m = map(int, str(arg("--part")).split("/")); todo = todo[i::m]
     todo = [x for x in todo if x[2] or not x[1].exists()]; print(f"кадров {len(todo)}", flush=True); t0 = time.time()
     for k, (t, f, _) in enumerate(todo, 1):
-        move(t); s.render.filepath = str(f.with_suffix(".tmp.jpg")); bpy.ops.render.render(write_still=True); os.replace(f.with_suffix(".tmp.jpg"), f)
+        move(t)
+        if arg("--tiles"): tiles(s.render, f, int(arg("--tiles")))
+        else: s.render.filepath = str(f.with_suffix(".tmp.jpg")); bpy.ops.render.render(write_still=True); os.replace(f.with_suffix(".tmp.jpg"), f)
         if k % 10 == 0 or k in (1, len(todo)): print(f"СНЯТО {k}/{len(todo)} {(time.time() - t0) / k:.1f} с на кадр", flush=True)
