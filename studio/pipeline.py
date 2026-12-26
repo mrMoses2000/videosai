@@ -10,6 +10,7 @@
 что от него зависит, делается заново. Случайное здесь одно: рисование кадров нейросетью. Поэтому принятые кадры закрепляет kadry.lock.
 """
 import hashlib, json, os, re, subprocess as sp, sys, time
+from functools import lru_cache
 from pathlib import Path
 
 STUDIO = Path(__file__).resolve().parent
@@ -35,14 +36,23 @@ class Film:
     def files(self, *globs):
         out = []
         for g in globs: out += sorted(p for p in (self.dir / g).parent.glob(Path(g).name) if p.is_file()) if ".." in g else sorted(p for p in self.dir.glob(g) if p.is_file())
-        return [p for p in dict.fromkeys(out) if "__pycache__" not in p.parts]
+        return [p for p in dict.fromkeys(out) if "__pycache__" not in p.parts and not p.name.startswith(".")]
+
+    def opts(self, *names): return [json.dumps({n: self.meta.get(n) for n in names}, ensure_ascii=False, sort_keys=True)]
 
     def save(self): self.state_file.write_text(json.dumps(self.state, ensure_ascii=False, indent=1))
 
 
-def digest(files):
+@lru_cache(None)
+def _sha(path, stamp, size): return hashlib.sha256(Path(path).read_bytes()).digest()
+
+
+def digest(inputs):
+    """Отпечаток входов: файлы по содержимому, строки (настройки, отпечатки прошлых шагов) как есть. Файла ещё нет: так и записываем."""
     h = hashlib.sha256()
-    for f in files: h.update(f.name.encode()); h.update(hashlib.sha256(f.read_bytes()).digest())
+    for f in inputs:
+        if isinstance(f, str): h.update(f.encode()); continue
+        h.update(f.name.encode()); h.update(_sha(str(f), f.stat().st_mtime_ns, f.stat().st_size) if f.is_file() else b"net")
     return h.hexdigest()[:16]
 
 
@@ -75,11 +85,16 @@ def kadry(f):
 
 
 def chetko(f):
-    src = [(f.dir / p).resolve() for p in f.meta["chetko"]]; out = f.dir / "assets/chetko"; out.mkdir(parents=True, exist_ok=True)
+    src = [(f.dir / p).resolve() for p in f.meta["chetko"]]; out = f.dir / "assets/chetko"; out.mkdir(parents=True, exist_ok=True); lost = [str(p) for p in src if not p.is_file()]
+    if lost: raise Stop(f"Нет снимков из film.json, chetko: {', '.join(lost)}")
     run(PY, STUDIO / "chetko.py", out, *src, "--w", str(f.meta.get("chetko_w", 756)))
 
 
-def trid(f): run("bash", STUDIO / "blender.sh", f.dir / "src/blender.py", "--all", "--again", *map(str, f.meta.get("blender", [])))
+def trid(f):
+    """Оборванная съёмка продолжается с того же кадра. Всё заново снимается, только если с её начала поменялась сцена, картинки или настройки."""
+    now, was = digest(inputs3d(f)), f.state.get("3d", {}).get("start"); shot = [p for p in f.files("work/3d/*.jpg") if p.stem.isdigit()]
+    if was is None and shot: was = now if min(p.stat().st_mtime for p in shot) > max((p.stat().st_mtime for p in inputs3d(f) if isinstance(p, Path) and p.is_file()), default=0) else None      # снято руками до конвейера
+    f.state["3d"] = {"start": now}; f.save(); run("bash", STUDIO / "blender.sh", f.dir / "src/blender.py", "--all", *([] if was == now else ["--again"]), *map(str, f.meta.get("blender", [])))
 def sloi(f): run(PY, f.dir / "src/prep.py")
 def zvuk(f): run(PY, f.dir / "src/sound.py")
 def listk(f): run(PY, STUDIO / "draw.py", f.name, "sheet", "24"); print(f"   посмотрите глазами: {f.work / 'list.jpg'}")
@@ -102,29 +117,39 @@ def sdacha(f):
     print(f"   готово: {out}")
 
 
-SRC = ("film.json", "src/*.py")
+SOUND = (".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac")
+def inputs3d(f): return f.files("src/blender.py", *f.meta.get("dlya_3d", [])) + f.opts("blender")
+def last(f): return sorted((f.dir / "out").glob(f"{f.name}-v*.mp4"), key=lambda p: p.stat().st_mtime)[-1:]
+
+
+def film(f, sound=False):
+    """Всё, от чего зависит картинка: сцены, любые файлы в assets, размер и длина. Обложка сюда не входит: она меняет только сдачу."""
+    return [p for p in f.files("src/*.py", "assets/**/*", *f.meta.get("materialy", [])) if (sound or p.suffix.lower() not in SOUND)] + f.opts("size", "seconds", "fps")
+
+
+AFTER = {"list": ("3d", "sloi"), "osmotr": ("3d", "sloi"), "sborka": ("3d", "sloi")}          # переснято 3D или собраны новые слои: лист, осмотр и рендер тоже новые
 # имя, что делает, действие, входы, нужен ли шаг этому ролику
 STEPS = [
     ("zadanie", "задание и слова", zadanie, lambda f: f.files("brief.md", "plan.md"), lambda f: True),
     ("kadry", "кадры от нейросети", kadry, lambda f: f.files("kadry.json", "kadry/*.jpg"), lambda f: (f.dir / "kadry.json").exists()),
-    ("chetko", "чёткость", chetko, lambda f: [(f.dir / p).resolve() for p in f.meta["chetko"]], lambda f: bool(f.meta.get("chetko"))),
-    ("3d", "съёмка в Blender", trid, lambda f: f.files("src/blender.py", *f.meta.get("dlya_3d", [])), lambda f: (f.dir / "src/blender.py").exists()),
+    ("chetko", "чёткость", chetko, lambda f: [(f.dir / p).resolve() for p in f.meta["chetko"]] + f.opts("chetko_w"), lambda f: bool(f.meta.get("chetko"))),
+    ("3d", "съёмка в Blender", trid, inputs3d, lambda f: (f.dir / "src/blender.py").exists()),
     ("sloi", "слои и материалы", sloi, lambda f: f.files("src/prep.py", "kadry/*.jpg", "assets/chetko/*.jpg", *f.meta.get("materialy", [])), lambda f: (f.dir / "src/prep.py").exists()),
     ("zvuk", "музыка и звуки", zvuk, lambda f: f.files("src/sound.py", "src/scenes.py"), lambda f: (f.dir / "src/sound.py").exists()),
-    ("list", "лист кадров", listk, lambda f: f.files(*SRC, "assets/*.jpg", "assets/*.png", "assets/chetko/*.jpg", *f.meta.get("materialy", [])), lambda f: True),
-    ("osmotr", "осмотр глазами", osmotr, lambda f: f.files(*SRC, "assets/*.jpg", "assets/*.png", "assets/chetko/*.jpg", *f.meta.get("materialy", [])), lambda f: True),
-    ("sborka", "полный рендер", sborka, lambda f: f.files(*SRC, "assets/*", "assets/chetko/*.jpg", *f.meta.get("materialy", [])), lambda f: True),
-    ("proverka", "проверка файла", proverka, lambda f: sorted((f.dir / "out").glob(f"{f.name}-v*.mp4"), key=lambda p: p.stat().st_mtime)[-1:], lambda f: True),
-    ("sdacha", "папка сдачи", sdacha, lambda f: sorted((f.dir / "out").glob(f"{f.name}-v*.mp4"), key=lambda p: p.stat().st_mtime)[-1:] + f.files("rights.md"), lambda f: True),
+    ("list", "лист кадров", listk, film, lambda f: True),
+    ("osmotr", "осмотр глазами", osmotr, film, lambda f: True),
+    ("sborka", "полный рендер", sborka, lambda f: film(f, True), lambda f: True),
+    ("proverka", "проверка файла", proverka, last, lambda f: True),
+    ("sdacha", "папка сдачи", sdacha, lambda f: last(f) + f.files("rights.md") + f.opts("cover"), lambda f: True),
 ]
 
 
 def plan(f):
     """[(имя, что делает, действие, отпечаток, готов)]. Устаревший шаг делает устаревшими все следующие зависящие."""
-    out, broken = [], False
+    out, broken, prints = [], False, {}
     for name, what, do, inputs, need in STEPS:
         if not need(f): out.append((name, what, None, None, None)); continue
-        h = digest(inputs(f)); ok = f.state.get(name, {}).get("in") == h and not (broken and name in ("proverka", "sdacha")); broken = broken or not ok; out.append((name, what, do, h, ok))
+        h = prints[name] = digest(inputs(f) + [prints[n] for n in AFTER.get(name, ()) if n in prints]); ok = f.state.get(name, {}).get("in") == h and not (broken and name in ("proverka", "sdacha")); broken = broken or not ok; out.append((name, what, do, h, ok))
     return out
 
 
@@ -142,7 +167,8 @@ def go(f):
         print(f">  {name}: {what}", flush=True); q0 = quota() if name == "kadry" else None; t = time.time()
         try: do(f)
         except Stop as e: print(e); sys.exit(2)
-        h = {n: h for n, _, _, h, _ in plan(f)}[name]; f.state[name] = {"in": h, "when": time.strftime("%Y-%m-%d %H:%M")}; f.save(); rec = {"step": name, "when": time.strftime("%Y-%m-%d %H:%M"), "sec": round(time.time() - t, 1)}
+        if name == "kadry": h = {n: h for n, _, _, h, _ in plan(f)}[name]                    # этот шаг сам создаёт свои входы; у остальных отпечаток взят до начала, чтобы правка посреди шага не потерялась
+        f.state[name] = {**({"start": h} if name == "3d" else {}), "in": h, "when": time.strftime("%Y-%m-%d %H:%M")}; f.save(); rec = {"step": name, "when": time.strftime("%Y-%m-%d %H:%M"), "sec": round(time.time() - t, 1)}
         if q0 is not None: rec["agy"] = [q0, quota()]
         with f.log_file.open("a") as log: log.write(json.dumps(rec, ensure_ascii=False) + "\n")
     print("Ролик готов")

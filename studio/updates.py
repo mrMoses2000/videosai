@@ -267,12 +267,17 @@ def check():
     silent = [(p, e) for p, _, e in done if e]
     fresh = [(p, f) for p, f, _ in done if f]
     STATE.parent.mkdir(exist_ok=True)
-    STATE.write_text(json.dumps({p["id"]: f["new"] for p, f in fresh}, ensure_ascii=False))
+    if len(silent) == len(rows):
+        print("Проверить не удалось: ни один источник не ответил, прошлое задание не тронуто")
+        return 2
+    before = read(STATE)
+    STATE.write_text(json.dumps({**{p["id"]: before[p["id"]] for p, _ in silent if p["id"] in before}, **{p["id"]: f["new"] for p, f in fresh}}, ensure_ascii=False))
     hidden = [p["id"] for p, f in fresh if decided.get(p["id"], {}).get("version") == f["new"]]
     fresh = [(p, f) for p, f in fresh if p["id"] not in hidden]
     lost = "Не ответили: " + "; ".join(f'{p["id"]} ({e})' for p, e in silent) if silent else ""
     if not fresh:
-        OUT.unlink(missing_ok=True)        # прошлое задание устарело
+        if not silent:
+            OUT.unlink(missing_ok=True)        # ответили все и нового нет: прошлое задание устарело
         print(f"Нового нет: проверено {len(rows) - len(silent)} из {len(rows)}" + (f", решение уже есть: {', '.join(hidden)}" if hidden else "") + (f". {lost}" if lost else ""))
         return 2 if silent else 0
     parts = [TASK.format(day=f"{datetime.date.today():%d.%m.%Y}")] + [section(p, f) for p, f in fresh] + ([f"## Не проверено\n\n{lost}. Повторить проверку позже."] if lost else [])

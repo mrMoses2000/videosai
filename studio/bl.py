@@ -152,7 +152,7 @@ def tiles(r, f, n, over=.012):
 def shoot(out, move, ranges):
     """ranges: [(с, по)] в секундах, концы включены. Имя файла это номер кадра. Готовое не переснимается."""
     out = Path(out); out.mkdir(parents=True, exist_ok=True); s = bpy.context.scene
-    if arg("--t"): todo = [(float(x), out / f"proba-{x}.jpg", True) for x in str(arg("--t")).split(",")]
+    if arg("--t"): (out / "proba").mkdir(exist_ok=True); todo = [(float(x), out / f"proba/{x}.jpg", True) for x in str(arg("--t")).split(",")]
     else:
         ns = sorted({n for a, b in ranges for n in range(round(a * FPS), round(b * FPS) + 1)}); todo = [(n / FPS, out / f"{n:05d}.jpg", bool(arg("--again"))) for n in ns]
         if arg("--part"): i, m = map(int, str(arg("--part")).split("/")); todo = todo[i::m]

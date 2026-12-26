@@ -33,6 +33,7 @@ def load(name):
 
 
 def next_out(root, name):
+    (root / "out").mkdir(parents=True, exist_ok=True)          # в свежем клоне пустых папок нет
     n = 1
     while (root / f"out/{name}-v{n}.mp4").exists():
         n += 1
@@ -86,7 +87,7 @@ def render(root, m, name, a=0.0, b=None):
     total = round(m.SECONDS * k.FPS)
     whole = not a and b is None
     first, last = round(a * k.FPS), total if b is None else min(total, round(b * k.FPS))
-    work = root / "work/parts"
+    work = root / ("work/parts" if whole else "work/proba-parts")          # проба не трогает картинку целого ролика
     work.mkdir(parents=True, exist_ok=True)
     for old in work.glob("*.mp4"):
         old.unlink()

@@ -79,6 +79,8 @@ t("решение о неизвестном проекте не принимае
 t("решение записано", 0, "не брать", args=("reshenie", "cinetic", "не брать", "нет пользы"))
 t("о решённой версии не напоминает", 0, "решение уже есть: cinetic", no=("## cinetic",))
 web({"cinetic": "e" * 40}); t("о следующей версии напоминает", 1, "`eeeeeeeeeeee`")
+web({}, broken=("",)); t("нет интернета: прошлое задание остаётся", 2, "Проверить не удалось", "`eeeeeeeeeeee`", no=("Нового нет",))
+web({}, broken=("cinetic",)); t("молчит один проект: его новость не теряется", 2, "Нового нет", "Не ответили", "`eeeeeeeeeeee`"); t("и решение по ней принимается", 0, "ждать", args=("reshenie", "cinetic", "ждать", "проверить позже"))
 bad += (x := stamp != [f.read_bytes() for f in before]); print("ОШИБКА закреплённые версии изменились" if x else "ок    закреплённые версии не тронуты")
 lost = [f'{p["id"]}: {f}' for p in PINNED.values() for f in p["uses"] if not (ROOT / f).exists()]
 bad += bool(lost); print(f"ОШИБКА в proekty.json нет файлов: {lost}" if lost else "ок    файлы из proekty.json на месте")

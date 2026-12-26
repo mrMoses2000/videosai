@@ -148,11 +148,30 @@ def cover(c, im, x, y, w, h, zoom=1.0, fx=0.5, fy=0.5, r=0, a=1.0, sampling=SOFT
     c.restore()
 
 
+def numbered(folder):
+    """Кадры папки work/<folder>: имя это номер кадра. Пробы, служебные записи и черновики не берутся."""
+    return sorted(p for p in (ROOT / "work" / folder).glob("*.*") if p.stem.isdigit() and p.suffix.lower() in (".jpg", ".png"))
+
+
+class Shots:
+    """Кадры 3D с номерами по времени ролика. Нужного ещё нет или сцена стоит: берётся ближайший, поэтому сцены можно писать, пока идёт съёмка."""
+
+    def __init__(self, folder, fps=30):
+        self.files = {int(p.stem): str(p) for p in numbered(folder)}
+        self.fps = fps
+        if not self.files:
+            raise FileNotFoundError(folder)
+
+    def at(self, t):
+        n = round(t * self.fps)
+        return _still(self.files[min(self.files, key=lambda k: abs(k - n))])
+
+
 class Clip:
     """Footage as numbered stills, read by film time so a shutter never samples a wrong frame."""
 
     def __init__(self, folder, fps=30):
-        self.files = sorted((ROOT / "work" / folder).glob("*.*"))
+        self.files = numbered(folder)
         self.fps = fps
         if not self.files:
             raise FileNotFoundError(folder)

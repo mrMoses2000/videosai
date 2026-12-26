@@ -27,6 +27,7 @@ python3 studio/film.py new <имя> --tool cinetic --seconds 30
 - `cover(c, img("foto.jpg"), x, y, w, h, zoom, fx, fy, r)`: фото без искажений. Файлы лежат в `films/<имя>/assets/`.
 - `box(...)` карточка с тенью, `finger(...)` касание, `check(...)` галочка, `mark(...)` значок канала, `shade(...)` мягкое затемнение под текст.
 - `Clip("папка").at(t)`: видео внутри кадра. Подготовить: `mkdir -p films/<имя>/work/ekran && ffmpeg -i ekran.mp4 -vf "fps=30,scale=720:-2" -q:v 2 films/<имя>/work/ekran/%05d.jpg`.
+- `Shots("папка").at(t)`: кадры 3D из `films/<имя>/work/<папка>`, имя файла это номер кадра ролика. Нет нужного, берётся ближайший.
 - `ph`, `trav`, `arr`, `pulse`, `mix`: время в движение. `TOP`, `BOTTOM`: границы, где слова не закроет интерфейс.
 - `Reel([(начало, scene(рисунок), стык), ...])` или свой `film(t)` как в заготовке.
 - Переходы `fx.bands` и `fx.split`; ещё есть `coarse_cut`, `matte`, `rack`, `stamp`, `spill`. Описание и границы каждого: `vendor/cinetic/skills/cinetic-studio/references/effects.md`.

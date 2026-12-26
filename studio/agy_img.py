@@ -44,15 +44,23 @@ def one(folder, job):
     return f"{name}: НЕ ВЫШЛО"
 
 
+def waves(jobs):
+    """Очереди заказа: сначала кадры, которым не нужен ещё не нарисованный образец, потом правки этих кадров."""
+    while jobs:
+        names = {j["name"] for j in jobs}; now = [j for j in jobs if not names & {Path(r).stem for r in j.get("refs", [])}] or jobs
+        yield now; jobs = [j for j in jobs if j not in now]
+
+
 def main():
+    if len(sys.argv) < 3: sys.exit(__doc__)
     folder, jobs = Path(sys.argv[1]).resolve(), json.loads(Path(sys.argv[2]).read_text())
     n = left()
     print(f"лимит agy: осталось {n}%", flush=True)
     if n < RESERVE:
         sys.exit(f"Мало лимита: осталось меньше {RESERVE}%, он оставлен другим программам этого аккаунта")
     with ThreadPoolExecutor(int(sys.argv[3]) if len(sys.argv) > 3 else 3) as pool:
-        for r in pool.map(lambda j: one(folder, j), jobs):
-            print(r, flush=True)
+        for now in waves(jobs):
+            for r in pool.map(lambda j: one(folder, j), now): print(r, flush=True)
     print(f"лимит agy: осталось {left()}%")
 
 

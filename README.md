@@ -126,7 +126,7 @@ python3 studio/updates.py
 Раз в неделю, по понедельникам в 10:00. Команда `crontab -e`, строка целиком, путь к папке свой:
 
 ```text
-0 10 * * 1 cd "$HOME/videosai" && mkdir -p .cache && /opt/homebrew/bin/python3 studio/updates.py >> .cache/updates.log 2>&1
+0 10 * * 1 cd "$HOME/videosai" && mkdir -p .cache && .venv/bin/python studio/updates.py >> .cache/updates.log 2>&1
 ```
 
 Mac в это время должен быть включён. Потом сказать ИИ «разбери OBNOVLENIYA.md».
